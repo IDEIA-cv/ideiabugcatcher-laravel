@@ -35,11 +35,11 @@ The package is not on Packagist: add this repository to the project's `composer.
 ```
 
 ```bash
-composer require ideiacv/ideiabugcatcher-laravel:^0.1
+composer require ideiacv/ideiabugcatcher-laravel:dev-main
 ```
 
-The repository is private, so Composer needs a GitHub token with read access to it
-(`composer config --global github-oauth.github.com <token>`, or `auth.json` on servers and CI).
+There is no release tag yet, so install `dev-main`; switch to `^0.1` once `v0.1.0` is tagged.
+The repository is public: Composer needs no GitHub token.
 
 ```dotenv
 IDEIABUGCATCHER_API_KEY=<key from IdeiaBugCatcher → Projetos → Chaves>
@@ -101,7 +101,7 @@ $this->assertSame('PagamentoRecusado', $sent->events[0]['exception']['class']);
 ## Migrating from Bugsnag
 
 ```bash
-composer require ideiacv/ideiabugcatcher-laravel:^0.1   # after adding the repository above
+composer require ideiacv/ideiabugcatcher-laravel:dev-main   # after adding the repository above
 php artisan ideiabugcatcher:migrate-bugsnag --dry-run     # list what would change
 php artisan ideiabugcatcher:migrate-bugsnag
 ```
