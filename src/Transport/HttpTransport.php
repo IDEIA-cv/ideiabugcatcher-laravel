@@ -51,7 +51,7 @@ class HttpTransport implements Transport
                 }
             }
 
-            return function_exists('curl_init') ? $this->viaCurl($body, $headers) : $this->viaStream($body, $headers);
+            return $this->request($this->url(), $body, $headers)[0];
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
 
@@ -59,9 +59,42 @@ class HttpTransport implements Transport
         }
     }
 
-    private function viaCurl(string $body, array $headers): int
+    /**
+     * POSTs JSON to another path of the server, without the project key. Never throws.
+     *
+     * @param array<string, mixed> $payload
+     * @return array{0: int, 1: array<string, mixed>} HTTP status (0 = unreachable) and decoded body
+     */
+    public function post(string $path, array $payload): array
     {
-        $ch = curl_init($this->url());
+        $this->lastError = null;
+
+        try {
+            [$status, $response] = $this->request(
+                rtrim($this->endpoint, '/').$path,
+                (string) json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+                ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: '.$this->userAgent]
+            );
+            $decoded = json_decode($response, true);
+
+            return [$status, is_array($decoded) ? $decoded : []];
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+
+            return [0, []];
+        }
+    }
+
+    /** @return array{0: int, 1: string} HTTP status (0 = unreachable) and body */
+    private function request(string $url, string $body, array $headers): array
+    {
+        return function_exists('curl_init') ? $this->viaCurl($url, $body, $headers) : $this->viaStream($url, $body, $headers);
+    }
+
+    /** @return array{0: int, 1: string} */
+    private function viaCurl(string $url, string $body, array $headers): array
+    {
+        $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
@@ -81,10 +114,11 @@ class HttpTransport implements Transport
         }
         curl_close($ch);
 
-        return $status;
+        return [$status, (string) $response];
     }
 
-    private function viaStream(string $body, array $headers): int
+    /** @return array{0: int, 1: string} */
+    private function viaStream(string $url, string $body, array $headers): array
     {
         $context = stream_context_create(['http' => [
             'method' => 'POST',
@@ -94,7 +128,7 @@ class HttpTransport implements Transport
             'ignore_errors' => true,
         ]]);
 
-        $response = @file_get_contents($this->url(), false, $context);
+        $response = @file_get_contents($url, false, $context);
         $statusLine = $http_response_header[0] ?? '';
         $status = preg_match('#^HTTP/\S+\s+(\d{3})#', $statusLine, $m) ? (int) $m[1] : 0;
 
@@ -104,6 +138,6 @@ class HttpTransport implements Transport
             $this->lastError = 'HTTP '.$status.': '.mb_substr((string) $response, 0, 300);
         }
 
-        return $status;
+        return [$status, (string) $response];
     }
 }

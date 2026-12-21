@@ -2,6 +2,7 @@
 
 namespace IdeiaCv\BugCatcher;
 
+use IdeiaCv\BugCatcher\Console\ConnectCommand;
 use IdeiaCv\BugCatcher\Console\MigrateFromBugsnagCommand;
 use IdeiaCv\BugCatcher\Console\TestCommand;
 use IdeiaCv\BugCatcher\Logging\CreateLogger;
@@ -55,7 +56,7 @@ class BugCatcherServiceProvider extends ServiceProvider
         ], 'ideiabugcatcher-config');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([TestCommand::class, MigrateFromBugsnagCommand::class]);
+            $this->commands([ConnectCommand::class, TestCommand::class, MigrateFromBugsnagCommand::class]);
         }
 
         if ($this->app->resolved(ExceptionHandler::class)) {

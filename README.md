@@ -26,20 +26,23 @@ Reporting never throws into your application.
 
 ## Install
 
-The package is not on Packagist: add this repository to the project's `composer.json` once.
-
-```json
-"repositories": [
-    {"type": "vcs", "url": "https://github.com/IDEIA-cv/ideiabugcatcher-laravel"}
-]
+```bash
+composer require ideiacv/ideiabugcatcher-laravel
 ```
+
+Then connect the project with a PIN. A project admin generates it in IdeiaBugCatcher (project page →
+«Gerar PIN»); it is valid for 15 minutes and works once.
 
 ```bash
-composer require ideiacv/ideiabugcatcher-laravel:dev-main
+php artisan ideiabugcatcher:connect K7QF-3MXP      # add --endpoint=https://... if not bug.ideia.cv
 ```
 
-There is no release tag yet, so install `dev-main`; switch to `^0.1` once `v0.1.0` is tagged.
-The repository is public: Composer needs no GitHub token.
+The command creates a key for this installation only, writes it to `.env` and sends a test error.
+It never replaces an existing key without asking (`--force` skips the question). Without a writable
+`.env` (containers, for example) it prints the lines to configure. Use one PIN per server, and run
+`php artisan config:cache` afterwards if the configuration is cached.
+
+Or configure it by hand:
 
 ```dotenv
 IDEIABUGCATCHER_API_KEY=<key from IdeiaBugCatcher → Projetos → Chaves>
@@ -101,7 +104,7 @@ $this->assertSame('PagamentoRecusado', $sent->events[0]['exception']['class']);
 ## Migrating from Bugsnag
 
 ```bash
-composer require ideiacv/ideiabugcatcher-laravel:dev-main   # after adding the repository above
+composer require ideiacv/ideiabugcatcher-laravel
 php artisan ideiabugcatcher:migrate-bugsnag --dry-run     # list what would change
 php artisan ideiabugcatcher:migrate-bugsnag
 ```
@@ -149,4 +152,4 @@ Against a running IdeiaBugCatcher server (needs a project key):
 IDEIABUGCATCHER_E2E_ENDPOINT=http://localhost:8000 IDEIABUGCATCHER_E2E_KEY=<key> vendor/bin/phpunit --filter EndToEnd
 ```
 
-Releases are git tags (`v0.1.0`); bump `Client::VERSION` with each tag.
+Releases are git tags (`v0.2.0`), which Packagist picks up; bump `Client::VERSION` with each tag.

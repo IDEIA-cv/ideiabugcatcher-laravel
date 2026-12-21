@@ -16,7 +16,7 @@ class TestCommand extends Command
     public function handle(Client $client): int
     {
         if (empty(config('ideiabugcatcher.api_key'))) {
-            $this->error('Falta IDEIABUGCATCHER_API_KEY no .env (crie a chave em Projetos → Chaves).');
+            $this->error('Falta IDEIABUGCATCHER_API_KEY no .env. Gere um PIN na página do projeto e execute php artisan ideiabugcatcher:connect.');
 
             return self::FAILURE;
         }

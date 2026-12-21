@@ -18,7 +18,7 @@ use WeakMap;
  */
 class Client
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
 
     /** The server accepts 1 MB (after gunzip); stay well below it. */
     private const MAX_EVENT_BYTES = 800_000;
