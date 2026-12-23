@@ -10,6 +10,17 @@
         "monitoring",
         "ideiabugcatcher"
     ],
+    "homepage": "https://github.com/IDEIA-cv/ideiabugcatcher-laravel",
+    "authors": [
+        {
+            "name": "IDEIA",
+            "homepage": "https://github.com/IDEIA-cv"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/IDEIA-cv/ideiabugcatcher-laravel/issues",
+        "source": "https://github.com/IDEIA-cv/ideiabugcatcher-laravel"
+    },
     "require": {
         "php": "^8.0",
         "ext-json": "*",
