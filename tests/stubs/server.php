@@ -16,7 +16,10 @@ $answer = static function (int $status, array $json): void {
     echo json_encode($json);
 };
 
-if ($path === '/api/v1/events') {
+if (str_starts_with($path, '/moved/')) {
+    http_response_code(301);
+    header('Location: '.substr($path, strlen('/moved')));
+} elseif ($path === '/api/v1/events') {
     $answer(202, ['status' => 'accepted']);
 } elseif ($path === '/api/v1/connect' && ($data['pin'] ?? '') === 'GOOD-2345') {
     $answer(201, ['api_key' => 'abcdef0123456789abcdef0123456789', 'project' => ['name' => 'Loja', 'slug' => 'loja']]);

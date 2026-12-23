@@ -23,8 +23,16 @@ class ConnectCommand extends Command
     public function handle(): int
     {
         $endpoint = rtrim((string) ($this->option('endpoint') ?: config('ideiabugcatcher.endpoint')), '/');
-        if (! preg_match('#^https?://[A-Za-z0-9.\-_\[\]:]+(/[A-Za-z0-9.\-_~/]*)?$#', $endpoint)) {
+        if (! preg_match('#^https?://[A-Za-z0-9.\-_\[\]:]+(/[A-Za-z0-9.\-_~/]*)?$#iD', $endpoint)) {
             $this->error('Endereço do servidor inválido: '.$endpoint);
+
+            return self::FAILURE;
+        }
+
+        // The PIN goes out and the project key comes back: never in clear text, except to this machine.
+        if (strtolower((string) parse_url($endpoint, PHP_URL_SCHEME)) !== 'https'
+            && ! $this->isLocalHost(strtolower(trim((string) parse_url($endpoint, PHP_URL_HOST), '[]')))) {
+            $this->error('Use https:// no endereço do servidor (http só é aceite para localhost): '.$endpoint);
 
             return self::FAILURE;
         }
@@ -107,8 +115,21 @@ class ConnectCommand extends Command
             case 404:
             case 405:
                 return 'Este servidor não aceita ligação por PIN ('.$status.'). Confirme o endereço ou configure a chave à mão.';
+            case 301:
+            case 302:
+            case 303:
+            case 307:
+            case 308:
+                return 'O servidor redirecionou o pedido ('.$status.'). Confirme o endereço: deve ser o endereço final, com https://.';
             default:
                 return 'Resposta inesperada do servidor ('.$status.').';
         }
+    }
+
+    private function isLocalHost(string $host): bool
+    {
+        return $host === 'localhost' || $host === '::1'
+            || str_ends_with($host, '.localhost') || str_ends_with($host, '.test')
+            || preg_match('/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/D', $host) === 1;
     }
 }

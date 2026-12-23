@@ -126,6 +126,8 @@ class HttpTransport implements Transport
             'content' => $body,
             'timeout' => $this->timeout,
             'ignore_errors' => true,
+            // Like cURL here: a redirect comes back as its 3xx status (a followed POST may turn into a GET).
+            'follow_location' => 0,
         ]]);
 
         $response = @file_get_contents($url, false, $context);

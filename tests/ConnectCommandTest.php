@@ -127,6 +127,10 @@ class ConnectCommandTest extends TestCase
             ['USED-2345', self::$url, 'PIN inválido, expirado ou já usado.'],
             ['EVIL-2345', self::$url, 'Resposta inesperada'],
             ['GOOD-2345', self::$url.'/outro', 'não aceita ligação por PIN'],
+            ['GOOD-2345', self::$url.'/moved', 'redirecionou'],
+            ['GOOD-2345', 'http://bug.example.com', 'Use https://'],
+            ['GOOD-2345', 'http://localhost.example.com', 'Use https://'],
+            ['GOOD-2345', "https://x\n", 'inválido'],
             ['GOOD-2345', 'http://127.0.0.1:1', 'Servidor inacessível'],
             ['GOOD-2345', "http://x\nA=1", 'inválido'],
             ['GOOD-2345', 'ftp://x', 'inválido'],
@@ -153,13 +157,38 @@ class ConnectCommandTest extends TestCase
         $this->assertSame("# IDEIABUGCATCHER_API_KEY=comentada\r\nIDEIABUGCATCHER_API_KEY=nova\r\nMY_IDEIABUGCATCHER_API_KEY=z\r\nB=2\r\nC=\$1\r\n", $this->env());
     }
 
+    public function test_the_env_file_is_replaced_whole_keeping_its_permissions_and_link(): void
+    {
+        $real = $this->dir.'/shared.env';
+        rename($this->dir.'/.env', $real);
+        chmod($real, 0640);
+        symlink($real, $this->dir.'/.env');
+
+        try {
+            $this->assertTrue((new EnvFile($this->dir.'/.env'))->set(['IDEIABUGCATCHER_API_KEY' => 'nova']));
+
+            $this->assertTrue(is_link($this->dir.'/.env'));
+            $this->assertSame("APP_NAME=Loja\nAPP_KEY=x\nIDEIABUGCATCHER_API_KEY=nova\n", file_get_contents($real));
+            clearstatcache();
+            $this->assertSame(0640, fileperms($real) & 0777);
+            $this->assertSame(['.', '..', '.env', 'shared.env'], scandir($this->dir));
+        } finally {
+            @unlink($real);
+        }
+    }
+
     public function test_the_stream_fallback_returns_the_same(): void
     {
         $viaStream = new \ReflectionMethod(HttpTransport::class, 'viaStream');
         $viaStream->setAccessible(true);
-        [$status, $body] = $viaStream->invoke(new HttpTransport(self::$url, 'k'), self::$url.'/api/v1/connect', '{"pin":"GOOD-2345"}', ['Content-Type: application/json']);
+        $transport = new HttpTransport(self::$url, 'k');
+        [$status, $body] = $viaStream->invoke($transport, self::$url.'/api/v1/connect', '{"pin":"GOOD-2345"}', ['Content-Type: application/json']);
 
         $this->assertSame(201, $status);
         $this->assertStringContainsString('api_key', $body);
+
+        // A redirect is not followed, as with cURL.
+        [$status] = $viaStream->invoke($transport, self::$url.'/moved/api/v1/connect', '{"pin":"GOOD-2345"}', ['Content-Type: application/json']);
+        $this->assertSame(301, $status);
     }
 }
